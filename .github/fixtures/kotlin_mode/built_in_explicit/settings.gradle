@@ -1,0 +1,12 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = "image_editor_built_in_kotlin_fixture"
+
+include ":image_editor_common"
+project(":image_editor_common").projectDir = file("../../../../image_editor_common/android")
