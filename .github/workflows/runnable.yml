@@ -101,6 +101,10 @@ jobs:
         with:
           distribution: 'corretto'
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.1'
+          cache-disabled: true
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
@@ -109,6 +113,21 @@ jobs:
       - run: flutter --version
       - run: cd image_editor; flutter pub get
       - run: cd image_editor/example; flutter build apk --debug --android-skip-build-dependency-validation
+      - name: Verify legacy Kotlin project
+        run: |
+          gradle -p .github/fixtures/kotlin_mode/legacy help \
+            -DimageEditor.expectedBuiltInKotlin=false \
+            -I ../../../scripts/verify_image_editor_kotlin_mode.init.gradle
+      - name: Verify explicit built-in Kotlin project
+        run: |
+          gradle -p .github/fixtures/kotlin_mode/built_in_explicit help \
+            -DimageEditor.expectedBuiltInKotlin=true \
+            -I ../../../scripts/verify_image_editor_kotlin_mode.init.gradle
+      - name: Verify AGP-default built-in Kotlin project
+        run: |
+          gradle -p .github/fixtures/kotlin_mode/built_in_default help \
+            -DimageEditor.expectedBuiltInKotlin=true \
+            -I ../../../scripts/verify_image_editor_kotlin_mode.init.gradle
 
   test_macos:
     needs: analyze

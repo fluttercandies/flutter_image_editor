@@ -15,8 +15,14 @@ permissions:
 
 jobs:
   build-for-android:
-    name: Build for Android on ubuntu-latest
+    name: Build for Android on ubuntu-latest (android.builtInKotlin=${{ matrix.built-in-kotlin }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # true: AGP 9 built-in Kotlin, the plugin must not apply KGP.
+        # false: AGP 9 opt-out, the plugin applies KGP itself.
+        built-in-kotlin: ['true', 'false']
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -33,11 +39,61 @@ jobs:
         run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
         working-directory: ${{ github.workspace }}/new_project
         shell: bash
+      # image_editor/pubspec_overrides.yaml is ignored when image_editor is a
+      # dependency, so without an override in the consumer root pub resolves
+      # the hosted image_editor_common and this checkout's Android module is
+      # never built.
+      - name: Override image_editor_common with this checkout.
+        run: |
+          cat > pubspec_overrides.yaml <<'EOF'
+          dependency_overrides:
+            image_editor_common:
+              path: ../image_editor_common
+          EOF
+        working-directory: ${{ github.workspace }}/new_project
+        shell: bash
       - run: flutter pub get
         working-directory: ${{ github.workspace }}/new_project
+      - name: Assert image_editor_common resolves to this checkout.
+        run: |
+          root_uri="$(jq -er '.packages[] | select(.name == "image_editor_common") | .rootUri' .dart_tool/package_config.json)"
+          case "$root_uri" in
+            file://*) resolved="${root_uri#file://}" ;;
+            *) resolved=".dart_tool/$root_uri" ;;
+          esac
+          actual="$(realpath "$resolved")"
+          expected="$(realpath "$GITHUB_WORKSPACE/image_editor_common")"
+          echo "image_editor_common rootUri: $root_uri -> $actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::image_editor_common resolved to $actual, expected $expected"
+            exit 1
+          fi
+        working-directory: ${{ github.workspace }}/new_project
+        shell: bash
+      - name: Assert the new project uses AGP 9 or newer.
+        run: |
+          agp_major="$(grep -ohE 'com\.android\.application[^0-9]*[0-9]+' android/settings.gradle* | grep -oE '[0-9]+$' | head -n 1)"
+          echo "AGP major version: ${agp_major:-not found}"
+          if [ -z "$agp_major" ] || [ "$agp_major" -lt 9 ]; then
+            echo "::error::Expected the Flutter template to use AGP 9+, found '${agp_major:-nothing}'"
+            exit 1
+          fi
+        working-directory: ${{ github.workspace }}/new_project
+        shell: bash
+      - name: Set android.builtInKotlin=${{ matrix.built-in-kotlin }}
+        run: |
+          sed -i '/^android\.builtInKotlin=/d' android/gradle.properties
+          echo 'android.builtInKotlin=${{ matrix.built-in-kotlin }}' >> android/gradle.properties
+          cat android/gradle.properties
+        working-directory: ${{ github.workspace }}/new_project
+        shell: bash
       - run: flutter build apk --debug
         working-directory: ${{ github.workspace }}/new_project
         name: Build example
+      - name: Assert android.builtInKotlin was not changed by the build.
+        run: grep -Fx 'android.builtInKotlin=${{ matrix.built-in-kotlin }}' android/gradle.properties
+        working-directory: ${{ github.workspace }}/new_project
+        shell: bash
 
   build-for-ios:
     name: Build for iOS on macos-latest
