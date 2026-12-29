@@ -3,6 +3,45 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-29
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
+ - [`image_editor` - `v1.7.0`](#image_editor---v170)
+ - [`image_editor_common` - `v1.3.0`](#image_editor_common---v130)
+ - [`image_editor_platform_interface` - `v1.1.1`](#image_editor_platform_interface---v111)
+
+---
+
+#### `image_editor` - `v1.7.0`
+
+ - **FEAT**(iOS/macOS): Support Swift Package Manager via `image_editor_common ^1.3.0` and migrate example app ([#158](https://github.com/fluttercandies/flutter_image_editor/pull/158), [#160](https://github.com/fluttercandies/flutter_image_editor/pull/160)).
+ - **FIX**(Android): Support AGP 9 built-in Kotlin without KGP warnings via `image_editor_common ^1.3.0` ([#164](https://github.com/fluttercandies/flutter_image_editor/pull/164)).
+ - **FIX**: Compatibility with Flutter 3.50+ analyzer deprecations via `image_editor_platform_interface ^1.1.1` ([#165](https://github.com/fluttercandies/flutter_image_editor/pull/165)).
+ - **DOCS**: Align Runnable workflow badge event filter in README ([#148](https://github.com/fluttercandies/flutter_image_editor/pull/148)).
+ - **DEPS**: Bump `image_editor_platform_interface` to `^1.1.1` and `image_editor_common` to `^1.3.0`.
+
+#### `image_editor_common` - `v1.3.0`
+
+ - **FEAT**(iOS/macOS): Migrate iOS and macOS native sources to Swift Package Manager while preserving CocoaPods compatibility ([#158](https://github.com/fluttercandies/flutter_image_editor/pull/158)). ([b0403da2](https://github.com/fluttercandies/flutter_image_editor/commit/b0403da260813b571144548d734da14707f630d))
+ - **FIX**(macOS): Add missing AppKit import in `FIImport.h` ([#160](https://github.com/fluttercandies/flutter_image_editor/pull/160)). ([3ae6107f](https://github.com/fluttercandies/flutter_image_editor/commit/3ae6107f8a947da4f1b251035bb3b034faacd48b))
+ - **FIX**(Android): Support AGP 9 built-in Kotlin with safe mode detection and avoid Flutter's false KGP warning ([#164](https://github.com/fluttercandies/flutter_image_editor/pull/164)). ([ee888182](https://github.com/fluttercandies/flutter_image_editor/commit/ee888182a168eff7e2c6aec1a53f22595a238897))
+ - **DEPS**: Bump `image_editor_platform_interface` to `^1.1.1`.
+
+#### `image_editor_platform_interface` - `v1.1.1`
+
+ - **FIX**: Replace `package:flutter/material.dart` imports with `dart:ui` (and `const Color(0xFF000000)` default colors) for Flutter 3.50+ compatibility ([#165](https://github.com/fluttercandies/flutter_image_editor/pull/165)). ([c6e4be4c](https://github.com/fluttercandies/flutter_image_editor/commit/c6e4be4c9ac85cf0946d48b1fb47c209e2f2b395))
+ - **FIX**: Silence deprecated `Color` channel getter warnings in `EditorText` and `ConvertUtils` ([#159](https://github.com/fluttercandies/flutter_image_editor/pull/159)). ([95b1f14e](https://github.com/fluttercandies/flutter_image_editor/commit/95b1f14e686be57eed9185476d423357aedd8787))
+
+
 ## 2024-11-22
 
 ### Changes
