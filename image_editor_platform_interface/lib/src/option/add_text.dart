@@ -32,7 +32,7 @@ class EditorText {
     required this.text,
     required this.offset,
     this.fontSizePx = 14,
-    this.textColor = Colors.black,
+    this.textColor = const Color(0xFF000000),
     this.fontName = '',
     this.textAlign = TextAlign.left,
   })  : assert(fontSizePx > 0, 'fontSizePx must be greater than 0'),
