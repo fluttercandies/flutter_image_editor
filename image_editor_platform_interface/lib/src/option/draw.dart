@@ -46,7 +46,7 @@ abstract class DrawPart implements TransferValue {
 /// The paint of shape.
 class DrawPaint extends DrawPart {
   const DrawPaint({
-    this.color = Colors.black,
+    this.color = const Color(0xFF000000),
     this.lineWeight = 2,
     this.paintingStyle = PaintingStyle.fill,
   });
