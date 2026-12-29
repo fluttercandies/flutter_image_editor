@@ -34,42 +34,9 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
       - run: flutter doctor -v
-      - run: flutter create new_project --platforms=android
-      - name: Add image_editor to new project.
-        run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      # image_editor/pubspec_overrides.yaml is ignored when image_editor is a
-      # dependency, so without an override in the consumer root pub resolves
-      # the hosted image_editor_common and this checkout's Android module is
-      # never built.
-      - name: Override image_editor_common with this checkout.
-        run: |
-          cat > pubspec_overrides.yaml <<'EOF'
-          dependency_overrides:
-            image_editor_common:
-              path: ../image_editor_common
-          EOF
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      - run: flutter pub get
-        working-directory: ${{ github.workspace }}/new_project
-      - name: Assert image_editor_common resolves to this checkout.
-        run: |
-          root_uri="$(jq -er '.packages[] | select(.name == "image_editor_common") | .rootUri' .dart_tool/package_config.json)"
-          case "$root_uri" in
-            file://*) resolved="${root_uri#file://}" ;;
-            *) resolved=".dart_tool/$root_uri" ;;
-          esac
-          actual="$(realpath "$resolved")"
-          expected="$(realpath "$GITHUB_WORKSPACE/image_editor_common")"
-          echo "image_editor_common rootUri: $root_uri -> $actual"
-          if [ "$actual" != "$expected" ]; then
-            echo "::error::image_editor_common resolved to $actual, expected $expected"
-            exit 1
-          fi
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
+      - uses: ./.github/actions/setup-consumer-project
+        with:
+          platform: android
       - name: Assert the new project uses AGP 9 or newer.
         run: |
           agp_major="$(grep -ohE 'com\.android\.application[^0-9]*[0-9]+' android/settings.gradle* | grep -oE '[0-9]+$' | head -n 1)"
@@ -105,13 +72,9 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter doctor -v
-      - run: flutter create new_project --platforms=ios
-      - name: Add image_editor to new project.
-        run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      - run: flutter pub get
-        working-directory: ${{ github.workspace }}/new_project
+      - uses: ./.github/actions/setup-consumer-project
+        with:
+          platform: ios
       - run: flutter build ios --release --no-codesign
         working-directory: ${{ github.workspace }}/new_project
         name: Build example
@@ -126,13 +89,9 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter doctor -v
-      - run: flutter create new_project --platforms=macos
-      - name: Add image_editor to new project.
-        run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      - run: flutter pub get
-        working-directory: ${{ github.workspace }}/new_project
+      - uses: ./.github/actions/setup-consumer-project
+        with:
+          platform: macos
       - run: flutter build macos --release
         working-directory: ${{ github.workspace }}/new_project
         name: Build example
@@ -147,13 +106,9 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter doctor -v
-      - run: flutter create new_project --platforms=web
-      - name: Add image_editor to new project.
-        run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      - run: flutter pub get
-        working-directory: ${{ github.workspace }}/new_project
+      - uses: ./.github/actions/setup-consumer-project
+        with:
+          platform: web
       - run: flutter build web --release
         working-directory: ${{ github.workspace }}/new_project
         name: Build example
@@ -174,13 +129,9 @@ jobs:
       - name: Enable support for linux
         run: flutter config --enable-linux-desktop
       - run: flutter doctor -v
-      - run: flutter create new_project --platforms=linux
-      - name: Add image_editor to new project.
-        run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      - run: flutter pub get
-        working-directory: ${{ github.workspace }}/new_project
+      - uses: ./.github/actions/setup-consumer-project
+        with:
+          platform: linux
       - run: flutter build linux --release
         working-directory: ${{ github.workspace }}/new_project
         name: Build example
@@ -195,13 +146,9 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter doctor -v
-      - run: flutter create new_project --platforms=windows
-      - name: Add image_editor to new project.
-        run: flutter pub add -- 'image_editor:{"path":"../image_editor"}'
-        working-directory: ${{ github.workspace }}/new_project
-        shell: bash
-      - run: flutter pub get
-        working-directory: ${{ github.workspace }}/new_project
+      - uses: ./.github/actions/setup-consumer-project
+        with:
+          platform: windows
       - run: flutter build windows --release
         working-directory: ${{ github.workspace }}/new_project
         name: Build example

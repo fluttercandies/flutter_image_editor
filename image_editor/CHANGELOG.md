@@ -1,3 +1,11 @@
+## 1.7.0
+
+ - **FEAT**(iOS/macOS): Support Swift Package Manager via `image_editor_common ^1.3.0` and migrate example app ([#158](https://github.com/fluttercandies/flutter_image_editor/pull/158), [#160](https://github.com/fluttercandies/flutter_image_editor/pull/160)).
+ - **FIX**(Android): Support AGP 9 built-in Kotlin without KGP warnings via `image_editor_common ^1.3.0` ([#164](https://github.com/fluttercandies/flutter_image_editor/pull/164)).
+ - **FIX**: Compatibility with Flutter 3.50+ analyzer deprecations via `image_editor_platform_interface ^1.1.1` ([#165](https://github.com/fluttercandies/flutter_image_editor/pull/165)).
+ - **DOCS**: Align Runnable workflow badge event filter in README ([#148](https://github.com/fluttercandies/flutter_image_editor/pull/148)).
+ - **DEPS**: Bump `image_editor_platform_interface` to `^1.1.1` and `image_editor_common` to `^1.3.0`.
+
 ## 1.6.0
 
  - **FIX**: error for new sdk.
