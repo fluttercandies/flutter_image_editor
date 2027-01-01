@@ -67,6 +67,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify iOS and macOS SwiftPM manifests
+        run: python3 .github/scripts/verify_swiftpm_manifests.py
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
