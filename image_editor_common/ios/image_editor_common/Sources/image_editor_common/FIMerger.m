@@ -9,6 +9,7 @@
 #import "EditorUIImageHandler.h"
 #import <ImageIO/ImageIO.h>
 #import <MobileCoreServices/MobileCoreServices.h>
+#import "FIJPEGEncoding.h"
 
 @implementation FIMerger
 
@@ -37,16 +38,7 @@
     if (fmt.format == 0) {
         return UIImagePNGRepresentation(image);
     } else {
-        NSMutableData *data = [NSMutableData new];
-        CGImageDestinationRef imageDestination = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)data, kUTTypeJPEG, 1, NULL);
-        NSDictionary *options = @{
-            (id)kCGImageDestinationLossyCompressionQuality : @(((CGFloat)fmt.quality) / 100),
-            (id)kCGImageDestinationOptimizeColorForSharing: (id)kCFBooleanTrue
-        };
-        CGImageDestinationAddImage(imageDestination, image.CGImage, (CFDictionaryRef)options);
-        CGImageDestinationFinalize(imageDestination);
-        CFRelease(imageDestination);
-        return data;
+        return FIEncodeJPEGWithColorManagement(image.CGImage, ((CGFloat)fmt.quality) / 100);
     }
 }
 
