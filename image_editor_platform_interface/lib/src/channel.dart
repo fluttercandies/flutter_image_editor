@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
+import 'error.dart';
 import 'option/edit_options.dart';
 
 /// Wrapper for [MethodChannel].
@@ -17,7 +18,7 @@ class NativeChannel {
 
   /// Get the cache directory path.
   static Future<Directory> getCachePath() async {
-    final path = await channel.invokeMethod('getCachePath');
+    final path = await _invokeRequiredResult<String>('getCachePath');
     return Directory(path);
   }
 
@@ -30,7 +31,7 @@ class NativeChannel {
     if (option.options.isEmpty || option.canIgnore) {
       return (File(targetPath)..writeAsBytesSync(memory)).path;
     }
-    return await channel.invokeMethod('memoryToFile', {
+    return _invokeRequiredResult<String>('memoryToFile', {
       'image': memory,
       'target': targetPath,
       'options': option.toJson(),
@@ -38,7 +39,7 @@ class NativeChannel {
     });
   }
 
-  /// Handle memory source and get momory result.
+  /// Handle memory source and get memory result.
   static Future<Uint8List> memoryToMemory(
     Uint8List memory,
     ImageEditorOption option,
@@ -47,15 +48,14 @@ class NativeChannel {
       return memory;
     }
 
-    final result = await channel.invokeMethod('memoryToMemory', {
+    return _invokeRequiredResult<Uint8List>('memoryToMemory', {
       'image': memory,
       'options': option.toJson(),
       'fmt': option.outputFormat.toJson(),
     });
-    return result;
   }
 
-  /// Handle file source and get momory result.
+  /// Handle file source and get memory result.
   static Future<Uint8List> fileToMemory(
     String path,
     ImageEditorOption option,
@@ -64,7 +64,7 @@ class NativeChannel {
       return File(path).readAsBytesSync();
     }
 
-    return await channel.invokeMethod('fileToMemory', {
+    return _invokeRequiredResult<Uint8List>('fileToMemory', {
       'src': path,
       'options': option.toJson(),
       'fmt': option.outputFormat.toJson(),
@@ -81,11 +81,26 @@ class NativeChannel {
       return src;
     }
 
-    return await channel.invokeMethod('fileToFile', {
+    return _invokeRequiredResult<String>('fileToFile', {
       'src': src,
       'target': target,
       'options': option.toJson(),
       'fmt': option.outputFormat.toJson(),
     });
+  }
+
+  // A native success envelope can contain null (for example, if the iOS
+  // image encoder returns nil). These methods promise a non-null result.
+  // Preserve the platform's explicit errors, but make missing results useful
+  // to callers instead of triggering an implicit nullability TypeError.
+  static Future<T> _invokeRequiredResult<T extends Object>(
+    String method, [
+    Object? arguments,
+  ]) async {
+    final T? result = await channel.invokeMethod<T>(method, arguments);
+    if (result == null) {
+      throw HandleError('$method returned no result');
+    }
+    return result;
   }
 }

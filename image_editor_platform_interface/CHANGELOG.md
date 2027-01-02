@@ -1,5 +1,9 @@
 # CHANGE LOG
 
+## Unreleased
+
+- Return a descriptive `HandleError` for unexpected null native edit and cache-path results instead of an implicit type error. Existing platform exceptions and public method signatures are unchanged.
+
 ## 1.1.1
 
  - **FIX**: Replace `package:flutter/material.dart` imports with `dart:ui` (and `const Color(0xFF000000)` default colors) for Flutter 3.50+ compatibility ([#165](https://github.com/fluttercandies/flutter_image_editor/pull/165)). ([c6e4be4c](https://github.com/fluttercandies/flutter_image_editor/commit/c6e4be4c9ac85cf0946d48b1fb47c209e2f2b395))
