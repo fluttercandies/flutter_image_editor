@@ -92,7 +92,9 @@ UIImage *getImageFromCGContext(CGContextRef context) {
         } else if ([option isKindOfClass:[FIAddTextOption class]]) {
             [self addText:(FIAddTextOption *) option];
         } else if ([option isKindOfClass:[FIMixImageOption class]]) {
-            [self mixImage:(FIMixImageOption *) option];
+            @autoreleasepool {
+                [self mixImage:(FIMixImageOption *) option];
+            }
         } else if ([option isKindOfClass:[FIDrawOption class]]) {
             [self drawImage:(FIDrawOption *) option];
         }
