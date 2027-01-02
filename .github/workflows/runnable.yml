@@ -90,6 +90,9 @@ jobs:
       - run: flutter --version
       - run: cd image_editor; flutter pub get
       - run: cd image_editor/example; flutter build ios --debug --no-codesign
+      - name: Verify native iOS JPEG color and ICC regressions
+        timeout-minutes: 10
+        run: python3 -B test/native_ios_jpeg_color/run.py
 
   test_android:
     needs: analyze
