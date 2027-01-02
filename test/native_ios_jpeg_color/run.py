@@ -10,12 +10,11 @@ import re
 import shutil
 import subprocess
 import tempfile
-import zipfile
+import sys
 
 repo = pathlib.Path(__file__).resolve().parents[2]
 receipt = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "image-editor-jpeg-color-regression"
 receipt.mkdir(parents=True, exist_ok=True)
-temp = pathlib.Path(tempfile.mkdtemp(prefix="image-editor-color-"))
 source = repo / "image_editor_common/ios/image_editor_common/Sources/image_editor_common"
 header = source / "include/image_editor_common"
 
@@ -31,6 +30,7 @@ def run(argv, timeout=180, log=None, check=True):
             if isinstance(partial, bytes):
                 partial = partial.decode(errors="replace")
             (receipt / log).write_text(partial+f"\nTIMEOUT {timeout}s\n")
+            print(partial[-12000:] or "(no command output before timeout)", flush=True)
         raise
     if log:
         (receipt / log).write_text(p.stdout)
@@ -41,7 +41,70 @@ def run(argv, timeout=180, log=None, check=True):
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-# The normal Test iOS build job already installs Flutter and its iOS engine.
+def available_devices():
+    devices_json = run(["xcrun", "simctl", "list", "devices", "available", "-j"], timeout=45)
+    (receipt / "devices.json").write_text(devices_json)
+    return json.loads(devices_json)["devices"]
+
+def select_device(devices):
+    runtimes = sorted(
+        (k for k in devices if re.search(r"\.iOS-\d", k)),
+        key=lambda k: tuple(map(int, re.findall(r"\d+", k.split(".iOS-")[1]))),
+        reverse=True)
+    for runtime in runtimes:
+        iphones = [d for d in devices[runtime]
+                   if d.get("isAvailable", True) and d["name"].startswith("iPhone")]
+        if iphones:
+            # Prefer the model used by the successful independent native A/B,
+            # but keep this test portable across future runner images.
+            device = next((d for d in iphones if d["name"] == "iPhone 17 Pro"), iphones[0])
+            return runtime, device
+    raise RuntimeError("No available iPhone simulator")
+
+def boot_device(device):
+    udid = device["udid"]
+    print(f"Simulator {device['name']} {udid} initial state: {device['state']}", flush=True)
+    try:
+        if device["state"] == "Shutdown":
+            print(run(["xcrun", "simctl", "boot", udid], timeout=90,
+                      log="boot-request.log"), flush=True)
+        elif device["state"] not in ("Booted", "Booting"):
+            raise RuntimeError(f"Unexpected simulator state: {device['state']}")
+        print(run(["xcrun", "simctl", "bootstatus", udid], timeout=300,
+                  log="boot.log"), flush=True)
+        states = available_devices()
+        selected = next(d for ds in states.values() for d in ds if d["udid"] == udid)
+        assert selected["state"] == "Booted", selected
+        print(f"Simulator {udid} ready", flush=True)
+    except (RuntimeError, subprocess.TimeoutExpired, StopIteration, AssertionError):
+        # Preserve the actual boot progress and state in CI logs without erasing,
+        # restarting, or silently substituting a different device.
+        try:
+            print(run(["xcrun", "simctl", "list", "devices", "available"], timeout=30,
+                      log="boot-failure-state.log", check=False), flush=True)
+        except (RuntimeError, subprocess.TimeoutExpired):
+            print("Simulator state query also failed", flush=True)
+        raise
+
+args = sys.argv[1:]
+if args not in ([], ["--boot-only"], ["--use-prebooted"]):
+    raise SystemExit("Usage: run.py [--boot-only|--use-prebooted]")
+selection_file = receipt / "selected-simulator.json"
+devices = available_devices()
+if args == ["--use-prebooted"]:
+    saved = json.loads(selection_file.read_text())
+    runtime = saved["runtime"]
+    device = next(d for d in devices[runtime] if d["udid"] == saved["udid"])
+    assert device["state"] == "Booted", f"Prebooted simulator changed state: {device}"
+    print(f"Using verified prebooted simulator {device['name']} {device['udid']}", flush=True)
+else:
+    runtime, device = select_device(devices)
+    boot_device(device)
+    if args == ["--boot-only"]:
+        selection_file.write_text(json.dumps({"runtime": runtime, "udid": device["udid"]}))
+        raise SystemExit(0)
+
+# The normal Test iOS build job installs and precaches Flutter's iOS engine.
 # Use that toolchain's simulator headers, no additional remote code/download.
 flutter = shutil.which("flutter")
 assert flutter, "Flutter must already be installed by the workflow"
@@ -54,22 +117,8 @@ arch = run(["uname", "-m"]).strip()
 assert arch in ("arm64", "x86_64")
 sdk = run(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"]).strip()
 xcode = run(["xcodebuild", "-version"])
-devices_json = run(["xcrun", "simctl", "list", "devices", "available", "-j"])
-(receipt / "devices.json").write_text(devices_json)
-devices = json.loads(devices_json)["devices"]
-runtime_names = sorted(
-    (k for k in devices if re.search(r"\.iOS-\d", k)),
-    key=lambda k: tuple(map(int, re.findall(r"\d+", k.split(".iOS-")[1]))),
-    reverse=True)
-selected = next(
-    ((runtime, device) for runtime in runtime_names for device in devices[runtime]
-      if device.get("isAvailable", True) and device["name"].startswith("iPhone")),
-    None)
-assert selected, "No available iPhone simulator"
-runtime, device = selected
 udid = device["udid"]
-run(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=300,
-    log="boot.log")
+temp = pathlib.Path(tempfile.mkdtemp(prefix="image-editor-color-"))
 bundle_id="org.fluttercandies.imageeditor.jpegregression"
 app=temp/"Probe.app";app.mkdir()
 with (app/"Info.plist").open("wb") as f:
