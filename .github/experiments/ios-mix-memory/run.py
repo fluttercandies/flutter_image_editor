@@ -134,7 +134,7 @@ for variant, handler_source in [("baseline", baseline), ("candidate", candidate)
         "-I", header, "-F", framework_root,
         pathlib.Path(__file__).with_name("Probe.m"), handler_source,
         source / "FIConvertUtils.m",
-        "-framework", "UIKit", "-framework", "Foundation", "-framework", "CoreImage",
+        "-framework", "UIKit", "-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "CoreImage",
         "-framework", "ImageIO", "-framework", "MobileCoreServices",
         "-o", app / "Probe"], timeout=180, log=f"compile-{variant}.log")
     run(["codesign", "--force", "--sign", "-", app], timeout=30)
