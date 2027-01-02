@@ -82,14 +82,24 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Boot and verify iPhone simulator before Flutter setup
+        timeout-minutes: 8
+        run: python3 -B test/native_ios_jpeg_color/run.py --boot-only
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
           cache: true
       - run: dart --version
       - run: flutter --version
+      - run: flutter precache --ios
       - run: cd image_editor; flutter pub get
-      - run: cd image_editor/example; flutter build ios --debug --no-codesign
+      - name: Verify native iOS JPEG color and ICC regressions
+        id: jpeg_regression
+        timeout-minutes: 10
+        run: python3 -B test/native_ios_jpeg_color/run.py --use-prebooted
+      - name: Build iOS example
+        if: ${{ success() || steps.jpeg_regression.outcome == 'failure' }}
+        run: cd image_editor/example; flutter build ios --debug --no-codesign
 
   test_android:
     needs: analyze
