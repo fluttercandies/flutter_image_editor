@@ -1,3 +1,7 @@
+## Unreleased
+
+- Document nullable and non-nullable edit results and native exception handling.
+
 ## 1.7.0
 
  - **FEAT**(iOS/macOS): Support Swift Package Manager via `image_editor_common ^1.3.0` and migrate example app ([#158](https://github.com/fluttercandies/flutter_image_editor/pull/158), [#160](https://github.com/fluttercandies/flutter_image_editor/pull/160)).

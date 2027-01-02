@@ -12,6 +12,7 @@ Use native(objc,kotlin,arkts) code to handle image data, it is easy to process p
   - [Change Log](#change-log)
   - [Support](#support)
   - [ImageEditor Usage](#imageeditor-usage)
+    - [Handling errors](#handling-errors)
     - [ImageEditor method params](#imageeditor-method-params)
     - [ImageEditorOption](#imageeditoroption)
     - [Option](#option)
@@ -98,6 +99,50 @@ ImageEditor.editImageAndGetFile();
 [Example used alone](https://github.com/CaiJingLong/flutter_image_editor/blob/main/image_editor/example/lib/advanced_page.dart)
 
 [Example](https://github.com/CaiJingLong/flutter_image_editor/blob/main/image_editor/example/lib/advanced_page.dart) of [extended_image](https://github.com/fluttercandies/extended_image)
+
+### Handling errors
+
+`editImage`, `editFileImage` and `editFileImageAndGetFile` have nullable
+results for compatibility with platform implementations. A null result is
+not a successful edit. `editImageAndGetFile` has a non-nullable `File`
+result. Both nullable and non-nullable methods can throw exceptions.
+
+The bundled native implementations forward explicit native failures as
+`PlatformException` (inspect `code`, `message` and `details`, for example
+`decode image error`). If a native edit or cache-path call unexpectedly replies
+with null instead of the required bytes or path, `NativeChannel` reports a
+`HandleError` whose `msg` identifies that method. `HandleError` is the existing
+public exception type; it has not been renamed. Unsupported or unregistered
+platforms may also report `MissingPluginException` or `UnimplementedError`,
+and file I/O can throw `FileSystemException`.
+
+For example, in addition to your image editor imports:
+
+```dart
+import 'package:flutter/services.dart';
+
+try {
+  final result = await ImageEditor.editImage(
+    image: imageBytes,
+    imageEditorOption: editorOption,
+  );
+  if (result == null) {
+    // No image was produced; show an error rather than using the result.
+    return;
+  }
+  // Use result here.
+} on HandleError catch (e) {
+  // Report e.msg and handle the failed edit.
+} on PlatformException catch (e) {
+  // Report e.code, e.message or e.details.
+} on Exception catch (e) {
+  // Handle other recoverable failures, including file I/O.
+}
+```
+
+The merge methods keep their existing nullable result contract. If the edit
+option contains no effective changes, the native edit wrappers may return
+or copy the original input rather than re-encode it.
 
 ### ImageEditor method params
 

@@ -16,7 +16,9 @@ class ImageEditor {
   ///
   /// The method will return a [Uint8List] as image result.
   ///
-  /// If result is null, it means handle image error.
+  /// A null result means an implementation did not produce an image.
+  /// Native processing failures can also throw a platform exception or
+  /// [HandleError]; callers must handle both exceptions and nullable results.
   static Future<Uint8List?> editImage({
     required Uint8List image,
     required ImageEditorOption imageEditorOption,
@@ -33,7 +35,9 @@ class ImageEditor {
   ///
   /// The method will return a [Uint8List] as image result.
   ///
-  /// If result is null, it means handle image error.
+  /// A null result means an implementation did not produce an image.
+  /// Native processing failures can also throw a platform exception or
+  /// [HandleError]; callers must handle both exceptions and nullable results.
   static Future<Uint8List?> editFileImage({
     required File file,
     required ImageEditorOption imageEditorOption,
@@ -50,7 +54,9 @@ class ImageEditor {
   ///
   /// The method will return a [File] as image result.
   ///
-  /// If result is null, it means handle image error.
+  /// A null result means an implementation did not produce an image.
+  /// Native processing failures can also throw a platform exception or
+  /// [HandleError]; callers must handle both exceptions and nullable results.
   static Future<File?> editFileImageAndGetFile({
     required File file,
     required ImageEditorOption imageEditorOption,
@@ -67,7 +73,8 @@ class ImageEditor {
   ///
   /// The method will return a [File] as image result.
   ///
-  /// If result is null, it means handle image error.
+  /// This method never returns null. Handle processing failures, including
+  /// platform exceptions and [HandleError], with try/catch.
   static Future<File> editImageAndGetFile({
     required Uint8List image,
     required ImageEditorOption imageEditorOption,
