@@ -9,6 +9,7 @@
 #import <CoreImage/CIFilterBuiltins.h>
 #import <ImageIO/ImageIO.h>
 #import <MobileCoreServices/MobileCoreServices.h>
+#import "FIJPEGEncoding.h"
 
 
 void releaseCGContext(CGContextRef ref) {
@@ -116,16 +117,7 @@ UIImage *getImageFromCGContext(CGContextRef context) {
     if (fmt.format == 0) {
         return UIImagePNGRepresentation(outImage);
     } else {
-        NSMutableData *data = [NSMutableData new];
-        CGImageDestinationRef imageDestination = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)data, kUTTypeJPEG, 1, NULL);
-        NSDictionary *options = @{
-            (id)kCGImageDestinationLossyCompressionQuality : @(((CGFloat)fmt.quality) / 100),
-            (id)kCGImageDestinationOptimizeColorForSharing: (id)kCFBooleanTrue
-        };
-        CGImageDestinationAddImage(imageDestination, outImage.CGImage, (CFDictionaryRef)options);
-        CGImageDestinationFinalize(imageDestination);
-        CFRelease(imageDestination);
-        return data;
+        return FIEncodeJPEGWithColorManagement(outImage.CGImage, ((CGFloat)fmt.quality) / 100);
     }
 }
 
