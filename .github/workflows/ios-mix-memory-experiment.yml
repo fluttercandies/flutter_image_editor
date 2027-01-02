@@ -1,0 +1,28 @@
+name: iOS mix image memory experiment (test branch only)
+on:
+  push:
+    branches: [test/ios-mix-memory-probe]
+    paths:
+      - '.github/workflows/ios-mix-memory-experiment.yml'
+      - '.github/experiments/ios-mix-memory/**'
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: One iPhoneSimulator native A/B
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build and measure actual UIKit handler
+        run: python3 -B .github/experiments/ios-mix-memory/run.py
+      - name: Preserve actual output receipts and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-mix-memory-probe
+          path: lab-output/ios-mix-memory/
+          if-no-files-found: warn
+          retention-days: 30
